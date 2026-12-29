@@ -5,7 +5,7 @@ A working L2 ADAS feature set (adaptive cruise, lane keeping, safety monitor) wr
 The feature code exists so the artifacts have something real to point at. The artifacts are the subject.
 
 ```bash
-git clone https://github.com/<you>/l2-adas-program-kit.git
+git clone https://github.com/vivekselva91/l2-adas-program-kit.git
 cd l2-adas-program-kit
 pip install -e ".[dev]"
 
