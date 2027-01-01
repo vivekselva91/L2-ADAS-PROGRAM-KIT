@@ -1,0 +1,39 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
+      - run: adaskit all --out out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: out/
+  r157:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: adaskit r157 --out out/ --check docs/r157-summary.json
+      - run: pytest -q tests/test_r157.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r157-report
+          path: out/

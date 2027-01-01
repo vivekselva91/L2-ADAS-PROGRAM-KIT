@@ -13,6 +13,7 @@ adaskit validate    # run the SIL campaign, print measured values per requiremen
 adaskit trace       # requirement -> architecture -> hazard -> evidence
 adaskit gate        # production-readiness decision, exit 1 on NO-GO
 adaskit all --out out/
+adaskit r157        # official UN R157 (L3) scenarios, see below
 ```
 
 ## Why it is built this way
@@ -67,6 +68,23 @@ The validation campaign failed three scenarios on its first run, and the traceab
 
 **Gains that got worse when pushed harder** (DEC-004). Lateral deviation started at 0.69 m against a 0.30 m requirement. Raising the cross-track gain made the loop unstable and it diverged to 885 m. A three-parameter sweep against SCN-004 selected on measured deviation with steering-rate margin as the tie-breaker: 0.11 m deviation at a 0.19 rad/s peak, inside the 0.35 rad/s driver-override limit.
 
+## Tested against UN R157, the L3 lane keeping regulation
+
+The kit's own controller also drives the 15 official ALKS scenarios written by BMW, played in [esmini](https://github.com/esmini/esmini) and judged against the limits in the regulation.
+
+| System | Pass | Fail | Not assessed |
+|---|---|---|---|
+| Kit as released | 5 | 8 | 2 |
+| Same kit, 8 m/s speed floor disabled (diagnostic) | 12 | 1 | 2 |
+
+**Seven of the eight failures have one cause**: the minimum-speed check that DEC-003 had left open. The monitor lets go of the brakes at 8 m/s in the middle of braking for an obstacle. The eighth, a crossing pedestrian, needs prediction and harder braking than this L2 design has.
+
+An L2 design is not expected to pass an L3 regulation, and this is not a compliance claim. It shows where the gap is and what closing it would take.
+
+- [Report with measured values](docs/r157-report.md)
+- [Method, pass/fail rules and limits](docs/r157-method.md)
+- DEC-006 in the [decision log](docs/decision-log.md)
+
 ## Traceability, end to end
 
 ```
@@ -95,18 +113,18 @@ stakeholder need -> system requirement -> architecture element -> scenario -> me
 
 - `docs/program-plan.md` — phase gates G0 to G4, operating cadence, risk and dependency handling, and how findings feed back into the platform
 - `docs/aspice-mapping.md` — which artifact answers which ASPICE process area and ISO 26262 clause
-- `docs/decision-log.md` — five decisions with context, consequence and follow-up
+- `docs/decision-log.md` — six decisions with context, consequence and follow-up
 
 ## Development
 
 ```bash
 make dev      # install with test extras
-make test     # 21 tests
+make test     # 40 tests, 2 of them need `adaskit r157` to have run once
 make lint     # ruff
 make reports  # regenerate every artifact into out/
 ```
 
-CI runs lint, unit tests, the SIL campaign and the gate on every push, and uploads the generated evidence as a build artifact.
+CI runs lint, unit tests, the SIL campaign, the gate and the R157 scenarios on every pull request and every push to main, and uploads the generated evidence as a build artifact.
 
 ## Scope and honesty
 

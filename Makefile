@@ -1,4 +1,4 @@
-.PHONY: install dev test lint validate trace gate reports clean
+.PHONY: install dev test lint validate trace gate reports r157 clean
 
 install:
 	pip install -e .
@@ -20,6 +20,9 @@ trace:
 
 gate:
 	adaskit gate
+
+r157:
+	adaskit r157 --out out/ --check docs/r157-summary.json
 
 reports:
 	adaskit all --out out/

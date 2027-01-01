@@ -103,3 +103,32 @@ whenever a requirement sits below the goal it carries.
 lowers a requirement or a HARA revision raises a goal, CI blocks the release.
 ASIL decomposition remains available later, but it needs written rationale rather
 than a quiet downgrade.
+
+---
+
+## DEC-006 — UN R157 scenarios show what the ODD floor costs
+
+**Date:** 2027-01-01 · **Status:** Open · **Owner:** Systems / Safety
+
+**Context.** DEC-003 left the 8 m/s ODD floor open. The kit was run against the 15
+official UN R157 (ALKS) scenario templates to see how much it matters.
+
+**Finding 1: one check causes seven of eight failures.** The kit as released passes 5,
+fails 8, and 2 need a sensor model. With only the speed floor disabled it passes 12 and
+fails 1. In all seven cases the monitor releases braking and steering at 8 m/s in the
+middle of braking for an obstacle, with no notice to the driver. R157 asks for at least 10 s.
+
+**Finding 2: steering is frozen, not centred.** On disengagement the steering rate goes to
+zero, so the last steering angle stays. In scenario 4.4_2 the car misses the cut-in
+vehicle, then drifts out of its lane.
+
+**Finding 3: the crossing pedestrian is a different problem.** Scenario 4.2_3 fails with and
+without the floor, at 41 km/h. The ACC only reacts to an object already in the lane.
+That leaves about 22 m; stopping from 60 km/h at 3.5 m/s² takes about 40 m.
+
+**Decision.** Keep the release scope and the gate unchanged. R157 is an L3 regulation and is
+not a release criterion for this L2 feature. Record the results as a regression baseline.
+
+**Follow-up.** (a) Hold braking through an ODD exit caused by braking, as DEC-003 proposed.
+(b) Define steering behaviour at disengagement. (c) Any L3 step needs pedestrian prediction
+and more braking authority, with a new HARA.

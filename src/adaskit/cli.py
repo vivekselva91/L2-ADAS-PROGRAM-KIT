@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -18,12 +19,20 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "command",
-        choices=["validate", "trace", "gate", "hara", "icd", "all"],
+        choices=["validate", "trace", "gate", "hara", "icd", "all", "r157"],
         help="validate: run the SIL campaign | trace: traceability matrix | "
-             "gate: production-readiness decision | hara: hazard analysis | icd: interfaces",
+             "gate: production-readiness decision | hara: hazard analysis | icd: interfaces | "
+             "r157: official UN R157 scenarios in esmini",
     )
     parser.add_argument("--out", metavar="DIR", help="write reports to this directory")
+    parser.add_argument("--cache", metavar="DIR", default=".r157",
+                        help="r157: where esmini and the scenarios are kept")
+    parser.add_argument("--check", metavar="FILE",
+                        help="r157: exit 1 if any verdict differs from this summary file")
     args = parser.parse_args(argv)
+
+    if args.command == "r157":
+        return _r157(args)
 
     if args.command in ("hara", "icd"):
         text = hara_report() if args.command == "hara" else interface_report()
@@ -51,6 +60,28 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"\nGate decision: {'GO' if decision.go else 'NO-GO'}")
     return 0 if decision.go else 1
+
+
+def _r157(args: argparse.Namespace) -> int:
+    from .r157.report import markdown, summary
+    from .r157.runner import run_all, sweep_cut_in
+    from .r157.tools import ensure
+
+    library, package = ensure(Path(args.cache).resolve())
+    results, sweep = run_all(library, package), sweep_cut_in(library, package)
+    found = summary(results, sweep)
+    _emit(markdown(results, sweep), args.out, "r157-report.md")
+    if args.out:
+        _emit(json.dumps(found, indent=1) + "\n", args.out, "r157-summary.json")
+    if args.check:
+        expected = json.loads(Path(args.check).read_text(encoding="utf-8"))
+        changed = [f"{k} {s}: {expected.get(k, {}).get(s)} -> {found.get(k, {}).get(s)}"
+                   for k in sorted(expected | found)
+                   for s in sorted(expected.get(k, {}) | found.get(k, {}))
+                   if expected.get(k, {}).get(s) != found.get(k, {}).get(s)]
+        print("\n".join(changed) or f"all verdicts match {args.check}")
+        return 1 if changed else 0
+    return 0
 
 
 def _emit(text: str, out_dir: str | None, filename: str) -> None:
